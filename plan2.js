@@ -18,9 +18,16 @@
  // 4 premières semaines (lundi de la semaine -> [mardi, jeudi])
  const FIRST={
   "2026-11-30":()=>[ss(3,8,w(195),"5 min à "+w(140)+" + 8 min à "+w(115),60),vo(6,2,240,"2 min",e2(13,10),60)],
-  "2026-12-07":()=>[ss(3,10,w(195),"7 min à "+w(115),60),vo(5,3,235,"2 min 30",e2(10,10),60)],
+  "2026-12-07":()=>[mk2("ss","Sweet Spot 3 × 10 min à "+w(196),[reps(3,10,w(196),"3 min"),"Fin de séance : 7 min à "+w(115)],60,"Réussi : 3 blocs tenus, FC moyenne du 3e ≤ 168 et au plus 4 bpm au-dessus du 2e, RPE ≤ 7. Raté : FC > 172, RPE ≥ 9 ou bloc coupé."),vo(5,3,235,"2 min 30",e2(10,10),60)],
   "2026-12-14":()=>[ss(3,12,w(195)+"–"+w(200),"6 min à "+w(115),65),short(60,e2(18,10))],
   "2026-12-21":()=>[ss(2,8,w(195),"7 min à "+w(140)+" + 8 min à "+w(115),50),vo(4,2,240,"2 min",e2(11,10),50)]
+ };
+ // Semaine du 30 nov telle qu'elle s'est passée (imprévu le 1er, séances décalées)
+ const SHIFT={
+  "2026-12-01":()=>({kind:"rest",title:"Imprévu : seuil reporté au 2",dur:0,main:[],warm:"none",note:"",so:"",hard:false,mode:"ext",nv:true}),
+  "2026-12-02":()=>FIRST[NEW]()[0],
+  "2026-12-03":()=>mk2("easy","Vélo facile 45 min",["45 min faciles"],45),
+  "2026-12-04":()=>mk2("vo2","VO2max 5 × 2 min à "+w(245),["5 × 2 min à "+w(245)+" — récup 3 min à "+w(120)+", 90–100 rpm","Fin de séance : 8 à 10 min à "+w(120)],50,"5e répétition seulement si RPE ≤ 8 après la 4e. Arrêt des efforts sous "+w(235)+" ou sous 80 rpm.")
  };
  const LIGHT=["2026-12-21","2026-12-28","2027-01-25","2027-02-22","2027-03-22","2027-04-12","2027-05-10","2027-06-14"];
  const PH=[["2027-01-04",1,"Phase 1 · Base"],["2027-03-01",2,"Phase 2 · Construction"],["2027-04-19",3,"Phase 3 · VO2max"],["2027-05-31",4,"Phase 4 · Seuil spécifique"],["2027-07-01",5,"Phase 5 · Consolidation"]];
@@ -56,6 +63,7 @@
  const _base=base;
  base=function(d){const k=iso(d);
   if(k==="2026-11-26"){const s=vo(4,2,245,"3 min","13 min à "+w(120),45);return s}
+  if(SHIFT[k])return SHIFT[k]();
   if(k<NEW||d>END)return _base(d);
   const s=day(d),ev=EVAL[k.slice(0,7)],n=d.getDate();
   if(ev&&n>=ev[0]&&n<=ev[1]&&d.getDay()===6)s.note+=" Semaine d'évaluation possible : 3 min à fond, 30 min très faciles, 12 min à fond (si frais, à la place de la sortie).";
