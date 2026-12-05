@@ -1,7 +1,7 @@
 // Service worker du Plan 4 W/kg.
 // Pour forcer la mise à jour après un changement de fichiers, incrémente la version ci-dessous.
-const CACHE = "plan4wkg-v11";
-const CORE = ["./", "index.html", "wahoo.js", "features.js", "plan2.js", "adapt.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "plan4wkg-v12";
+const CORE = ["./", "index.html", "plan.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)));
@@ -35,7 +35,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Scripts du site (wahoo.js) : réseau d'abord aussi, pour que les mises à jour arrivent seules.
+  // Scripts du site (plan.js, app.js) : réseau d'abord aussi, pour que les mises à jour arrivent seules.
   if (url.origin === self.location.origin && url.pathname.endsWith(".js")) {
     event.respondWith(
       fetch(req)
