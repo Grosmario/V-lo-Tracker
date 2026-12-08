@@ -274,7 +274,7 @@ const CPK="plan4wkg-cp";
  // 4 premières semaines (lundi de la semaine -> [mardi, jeudi])
  const FIRST={
   "2026-11-30":()=>[ss(3,8,w(195),"5 min à "+w(140)+" + 8 min à "+w(115),60),vo(6,2,240,"2 min",e2(13,10),60)],
-  "2026-12-07":()=>[mk2("ss","Sweet Spot 3 × 10 min à "+w(196),[reps(3,10,w(196),"3 min"),"Fin de séance : 7 min à "+w(115)],60,"Réussi : 3 blocs tenus, FC moyenne du 3e ≤ 168 et au plus 4 bpm au-dessus du 2e, RPE ≤ 7. Raté : FC > 172, RPE ≥ 9 ou bloc coupé."),vo(5,3,235,"2 min 30",e2(10,10),60)],
+  "2026-12-07":()=>[mk2("ss","Sweet Spot 3 × 10 min à "+w(200),[reps(3,10,w(200),"3 min")+", 92–96 rpm","Fin de séance : 7 min à "+w(115)],60,"Réussi : 3 blocs tenus, FC moyenne du 3e ≤ 168 et au plus 4 bpm au-dessus du 2e, RPE ≤ 7. Raté : FC > 172, RPE ≥ 9 ou bloc coupé. Jambes encore lourdes à l'échauffement : reste à "+w(196)+"."),{...vo(5,3,240,"2 min 30",e2(10,10),60),note:"Réussi : 5 répétitions à "+w(237)+" minimum et FC ≥ 175 en fin des dernières. Raté : une répétition sous "+w(232)+"."}],
   "2026-12-14":()=>[ss(3,12,w(195)+"–"+w(200),"6 min à "+w(115),65),short(60,e2(18,10))],
   "2026-12-21":()=>[ss(2,8,w(195),"7 min à "+w(140)+" + 8 min à "+w(115),50),vo(4,2,240,"2 min",e2(11,10),50)]
  };
@@ -412,9 +412,9 @@ const CPK="plan4wkg-cp";
         if (s < nS - 1) segs.push([+m[9] * 60, +m[10]]);
       }
       ok = true;
-    } else if ((m = t.match(/(\d+) × (\d+(?:,\d+)?) (min|s) à (\d+) W[^\d(]*?récup (\d+(?:,\d+)?) (min|s) à (\d+) W/))) {
+    } else if ((m = t.match(/(\d+) × (\d+(?:,\d+)?) (min|s) à (\d+) W[^\d(]*?récup (\d+(?:,\d+)?) (min|s)(?: (\d+))? à (\d+) W/))) {
       const n = +m[1];
-      for (let i = 0; i < n; i++) { segs.push([secOf(m[2], m[3]), +m[4]]); if (i < n - 1) segs.push([secOf(m[5], m[6]), +m[7]]); }
+      for (let i = 0; i < n; i++) { segs.push([secOf(m[2], m[3]), +m[4]]); if (i < n - 1) segs.push([secOf(m[5], m[6]) + (+m[7] || 0), +m[8]]); }
       ok = true;
     } else if ((m = t.match(/(?:(\d+) h(?: (\d+))?|(\d+) min) à (\d+) W(?:–(\d+) W)?/))) {
       const mins = m[3] != null ? +m[3] : +m[1] * 60 + (+m[2] || 0);

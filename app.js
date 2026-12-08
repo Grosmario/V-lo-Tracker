@@ -231,6 +231,12 @@ function select(k){sel=parse(k);view=mk(sel.getFullYear(),sel.getMonth(),1);mode
 
 // ---------- Strava ----------
 const worker=()=>String(SCFG.workerUrl||"").trim().replace(/\/$/,"");
+// Sortie trop courte pour valider la journée : moins de 20 min, ou moins de 60 % d'une séance clé.
+let MANUAL=LS.get("plan4wkg-manual",{});
+function tooShort(k,min){
+ window.resetAdapt();const p=plan(parse(k));
+ return min<20||(["ss","vo2","short","ou"].includes(p.kind)&&min<.6*p.dur);
+}
 function rebuild(){
  const days={};
  Object.entries(STRAVA||{}).forEach(([k,v])=>{if(v&&!actsOf(k).length)days[k]={...v,legacy:true}});
@@ -240,7 +246,8 @@ function rebuild(){
   // moyennes pondérées par la durée
   const avg=f=>{const x=l.filter(a=>+a[f]>0),t=x.reduce((s,a)=>s+(+a.moving_time||0),0);return t?Math.round(x.reduce((s,a)=>s+a[f]*a.moving_time,0)/t):null};
   days[k]={km:Math.round(sum("distance")/100)/10,kj:Math.round(sum("kilojoules")),dur:Math.round(sum("moving_time")/60),n:l.length,name:l.map(a=>a.name||"Sortie").join(" + "),elev:Math.round(sum("total_elevation_gain")),weighted:avg("weighted_average_watts"),avgHr:avg("average_heartrate"),avgPower:avg("average_watts"),maxHr:Math.max(0,...l.map(a=>+a.max_heartrate||0))};
-  KM[k]=days[k].km;DONE[k]=true;
+  KM[k]=days[k].km;
+  if(!tooShort(k,days[k].dur))DONE[k]=true;else if(!MANUAL[k])delete DONE[k];
  });
  STRAVA=days;
  LS.set("plan4wkg-strava",STRAVA);LS.set("plan4wkg-km",KM);LS.set("plan4wkg-done",DONE);LS.set("plan4wkg-activities",ACTIVITIES);
@@ -320,7 +327,7 @@ document.addEventListener("click",e=>{
   case"sheet":sheet=!sheet;return renderCard();
   case"details":details=!details;return renderCard();
   case"reset":delete S.over[k];delete S.grp[k];saveOver();saveGrp();sheet=false;return renderAll();
-  case"done":if(DONE[k])delete DONE[k];else{DONE[k]=true;if(!FORM[k]){FORM[k]=suggestedForm(sel);LS.set("plan4wkg-form",FORM)}}LS.set("plan4wkg-done",DONE);return renderAll();
+  case"done":if(DONE[k]){delete DONE[k];delete MANUAL[k]}else{DONE[k]=MANUAL[k]=true;if(!FORM[k]){FORM[k]=suggestedForm(sel);LS.set("plan4wkg-form",FORM)}}LS.set("plan4wkg-done",DONE);LS.set("plan4wkg-manual",MANUAL);return renderAll();
   case"sync":return void stravaSync();
   case"prev":view=mk(view.getFullYear(),view.getMonth()-1,1);return renderCal();
   case"next":view=mk(view.getFullYear(),view.getMonth()+1,1);return renderCal();
@@ -354,6 +361,7 @@ const connected=url.searchParams.get("strava")==="connected";
 if(hash){SESSION=hash[1];LS.set("plan4wkg-strava-session",SESSION)}
 if(url.searchParams.get("strava")==="error")syncMsg="Strava : connexion refusée";
 if(hash||url.searchParams.has("strava"))history.replaceState({},"",location.pathname);
+if(Object.keys(ACTIVITIES).length)rebuild();
 renderAll();showPage(LS.get("plan4wkg-tab","today"));
 if(hash||(connected&&SESSION))stravaSync();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
