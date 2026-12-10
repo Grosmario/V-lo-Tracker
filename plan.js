@@ -162,7 +162,7 @@ const RV={ss:"7–8",ou:"7–8",vo2:"8–9",short:"8",hill:"6–7",endu:"3–4",
 const now=new Date(),today=mk(now.getFullYear(),now.getMonth(),now.getDate());
 const clamp=d=>d<START?START:d>END?END:d;
 let sel=clamp(today),view=mk(sel.getFullYear(),sel.getMonth(),1),mode=null;
-function weekHours(d){const mon=monday(d),r={must:0,done:0,bonus:0};for(let i=0;i<7;i++){const dt=addD(mon,i);if(dt<START||dt>END)continue;const p=plan(dt),k=iso(dt),b=isBonus(dt,p),sd=ST_DUR(k),real=sd||(DONE[k]?p.dur:0);if(b)r.bonus+=real;else{if(!p.ms)r.must+=p.dur||0;r.done+=real}}return r}
+function weekHours(d){const mon=monday(d),r={must:0,done:0,bonus:0};for(let i=0;i<7;i++){const dt=addD(mon,i);if(dt<START||dt>END)continue;const p=plan(dt),k=iso(dt),b=isBonus(dt,p),sd=ST_DUR(k),real=sd||(DONE[k]?p.dur:0);if(b)r.bonus+=real;else{if(!p.mvd)r.must+=p.dur||0;r.done+=real}}return r}
 const ST_DUR=k=>Object.values(ACTIVITIES).filter(a=>a&&a.date===k).reduce((s,a)=>s+(+a.moving_time||0),0)/60;
 
 // ---------- courbe de puissance critique (plafond des blocs) ----------
@@ -344,7 +344,7 @@ const CPK="plan4wkg-cp";
   LS.set("plan4wkg-over",S.over);LS.set("plan4wkg-plan2-clean",1)}
 
 })();
-// ---------- adaptation automatique du calendrier ----------
+// ---------- recommandations : le plan n'est jamais modifié sans accord ----------
 (function(){
  const FROM="2026-11-28"; // les jours d'avant ne sont jamais comptés comme ratés
  const KEYS=["ss","vo2","short","ou"];
@@ -355,35 +355,48 @@ const CPK="plan4wkg-cp";
  const nowKey=()=>iso(new Date());
  const short=k=>{const d=day(k);return JF[d.getDay()]+" "+d.getDate()};
  const isKey=p=>KEYS.includes(p.kind);
+ const RK="plan4wkg-reco"; // {id:{s:"ok"|"no",type,day,from,why}}
+ const dec=LS.get(RK,{});
+ const saveDec=()=>{LS.set(RK,dec);cache=null};
+ const accepted=(type,day)=>Object.values(dec).find(x=>x.s==="ok"&&x.type===type&&x.day===day);
+ const movedFrom=k=>Object.values(dec).find(x=>x.s==="ok"&&x.type==="move"&&x.from===k);
  let cache=null;
 
  function compute(){
   const today=nowKey(),orig={},get=k=>orig[k]||(orig[k]=_plan(day(k)));
-  const moved={},missed={},light={};
-  const hardAt=k=>k>=iso(START)&&(isKey(get(k))&&!missed[k]||!!moved[k]||S.grp[k]==="hard");
-  const results=[]; // séances clés passées, dans l'ordre : true = faite
+  const missed={},recos=[],results=[],weeks={}; // results : séances clés passées, true = faite
+  const taken=k=>!!accepted("move",k);
+  const hardAt=k=>k>=iso(START)&&(isKey(get(k))&&!missed[k]||taken(k)||S.grp[k]==="hard");
+  const free=k=>day(k).getDay()!==3&&!isKey(get(k))&&get(k).kind!=="rest"&&!taken(k)&&!S.grp[k]&&!S.over[k]&&!DONE[k];
   const last=add(today,14);
   for(let k=FROM;k<=last&&k<=iso(END);k=add(k,1)){
-   // séance déplacée arrivée à échéance
-   if(moved[k]&&k<today){const ok=!!DONE[k];results.push({k,ok});if(!ok)missed[k]="drop"}
-   else if(isKey(get(k))&&k<today){
+   const mv=accepted("move",k);
+   if(k<today&&(mv||isKey(get(k)))){
     if(DONE[k])results.push({k,ok:true});
     else{
-     missed[k]="drop";
-     let to=null;
-     for(let c=add(k,1);mon(c)===mon(k);c=add(c,1)){
-      if(day(c).getDay()===3||isKey(get(c))||get(c).kind==="rest"||moved[c]||S.grp[c])continue;
-      if(hardAt(add(c,-1))||hardAt(add(c,1)))continue; // 48 h entre deux séances dures
-      to=c;break}
-     if(to&&!light[mon(k)]){moved[to]={from:k,p:get(k)};missed[k]=to}
-     else results.push({k,ok:false});
+     missed[k]=true;
+     const to=movedFrom(k);
+     if(!to||to.day<today)results.push({k,ok:false});
+     // proposition de rattrapage : même semaine, à partir d'aujourd'hui, 48 h entre deux séances dures
+     if(!mv&&!to&&mon(k)===mon(today)&&!S.grp[k]){
+      for(let c=today;mon(c)===mon(k);c=add(c,1)){
+       if(!free(c)||hardAt(add(c,-1))||hardAt(add(c,1)))continue;
+       recos.push({id:"move:"+k,type:"move",day:c,from:k,why:"séance de "+short(k)+" non faite",text:"Rattraper « "+get(k).title+" » "+short(c)+(get(c).dur?", à la place de « "+get(c).title+" »":"")});
+       break}
+     }
     }
    }
-   // deux séances clés ratées de suite : semaine suivante allégée
    const n=results.length;
-   if(n>1&&!results[n-1].ok&&!results[n-2].ok)light[add(mon(results[n-1].k),7)]=true;
+   if(n>1&&!results[n-1].ok&&!results[n-2].ok)weeks[add(mon(results[n-1].k),7)]=true;
   }
-  return{today,moved,missed,light};
+  for(let k=today;k<=add(today,7)&&k<=iso(END);k=add(k,1)){
+   if(!(isKey(get(k))||accepted("move",k))||DONE[k]||S.grp[k]||S.over[k]||accepted("light",k))continue;
+   let why=null,id=null;
+   if(weeks[mon(k)]){why="deux séances clés ratées de suite";id="week:"+k}
+   else for(let i=1;i<=2;i++){const j=add(k,-i);if(j>=FROM&&j<=today&&DONE[j]&&+RPE[j]>=9&&FORM[j]!=="fatigue"){why="RPE "+RPE[j]+" "+short(j);id="rpe:"+k;break}}
+   if(why)recos.push({id,type:"light",day:k,why,text:"Alléger la séance de "+short(k)});
+  }
+  return{today,missed,recos};
  }
  const state=()=>cache&&cache.today===nowKey()?cache:(cache=compute());
 
@@ -396,16 +409,19 @@ const CPK="plan4wkg-cp";
  plan=function(d){
   const k=iso(d);let p=_plan(d);
   if(k<FROM||d>END||S.grp[k])return p;
-  const st=state(),m=st.moved[k],x=st.missed[k];
-  if(m)p={...m.p,ht:null,adj:true,ovr:true,mv:true,over:"séance de "+short(m.from)+" déplacée ici (non faite)"};
-  else if(x)return{...p,adj:true,ovr:true,ms:true,over:x==="drop"?"séance ratée, non rattrapée":"séance ratée, déplacée à "+short(x)};
-  if(isKey(p)&&k>=st.today&&!DONE[k]){
-   if(st.light[mon(k)])return lighter(p,"deux séances clés ratées de suite, semaine allégée");
-   for(let i=1;i<=2;i++){const j=add(k,-i);if(j>=FROM&&DONE[j]&&+RPE[j]>=9&&FORM[j]!=="fatigue")return lighter(p,"RPE "+RPE[j]+" "+short(j)+", séance réduite")}
-  }
+  const st=state(),mv=accepted("move",k),away=movedFrom(k),li=accepted("light",k),was=p.title;
+  if(mv&&!S.over[k])p={..._plan(day(mv.from)),ht:null,adj:true,ovr:true,mv:true,reco:true,orig:was,over:"séance de "+short(mv.from)+" déplacée ici"};
+  if(li&&!S.over[k])p={...lighter(p,li.why+", séance réduite"),reco:true,orig:was};
+  if(away)return{...p,ms:true,mvd:true,reco:true,over:"séance déplacée à "+short(away.day)};
+  if(st.missed[k])return{...p,ms:true};
   return p};
 
  window.resetAdapt=()=>{cache=null};
+ // propositions en attente (dec absente) ou ignorées (dec "no")
+ window.recos=()=>{cache=null;return state().recos.map(r=>({...r,ignored:!!(dec[r.id]&&dec[r.id].s==="no")})).filter(r=>!dec[r.id]||r.ignored)};
+ window.decide=(id,s)=>{const r=state().recos.find(x=>x.id===id);if(!r)return;dec[id]={s,type:r.type,day:r.day,from:r.from||null,why:r.why};saveDec()};
+ window.restoreReco=id=>{delete dec[id];saveDec()};
+ window.undoReco=k=>{Object.keys(dec).forEach(id=>{if(dec[id].day===k||dec[id].from===k)delete dec[id]});saveDec()};
 })();
 
 // ---------- prévu (lu dans le texte de la séance) ----------

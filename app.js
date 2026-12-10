@@ -105,6 +105,13 @@ function sheetHTML(k,ftp){
  ${S.over[k]||g?`<button class="link" data-act="reset">Revenir au plan</button>`:""}</div>`;
 }
 
+// Recommandations : toujours sur la carte du jour, jamais appliquées seules.
+function recoHTML(){
+ return window.recos().map(r=>r.ignored
+  ?`<p class="status">Ignoré : ${esc(r.text)} · <button class="link" data-restore="${r.id}">Rétablir</button></p>`
+  :`<div class="reco"><p><b>${esc(r.text)}</b></p><p class="muted">${esc(cap(r.why))}</p><div class="row"><button data-apply="${r.id}">Appliquer</button><button class="link" data-ignore="${r.id}">Ignorer</button></div></div>`).join("");
+}
+
 function renderCard(){
  const d=sel,k=iso(d),m=modeOf(d),{p,ftp}=session(d,m),sd=STRAVA[k],done=!!DONE[k];
  const rest=!p.dur,form=FORM[k]||suggestedForm(d),rv=+RPE[k]||0;
@@ -112,7 +119,9 @@ function renderCard(){
  let h=`<p class="date">${d.getTime()===today.getTime()?"Aujourd'hui · ":""}${JF[d.getDay()]} ${d.getDate()} ${MF[d.getMonth()]}</p>
  <h1 class="${p.title.length>28?"long":""}"><i class="dot ${TAG(p.kind)}"></i>${esc(p.title).replace(/(\d) (?=(h|W|min|s)(\s|–|$))/g,"$1\u00a0").replace(/h (?=\d)/g,"h\u00a0")}</h1>
  <div class="headrow"><span class="dur">${rest?"Repos":h1(p.dur)}${isBonus(d,p)?" · bonus":""}</span><button class="ghost" data-act="sheet" aria-expanded="${sheet}">${sheet?"Fermer":"Changer"}</button></div>`;
- if(p.ovr&&p.over)h+=`<p class="why">${esc(cap(p.over))}</p>`;
+ if((p.ovr||p.mvd)&&p.over)h+=`<p class="why">${esc(cap(p.over))}${p.orig?` · Plan d'origine : ${esc(p.orig)}`:""}</p>`;
+ if(p.reco)h+=`<button class="link" data-act="reset">Revenir au plan</button>`;
+ if(d.getTime()===today.getTime())h+=recoHTML();
  if(sheet)h+=sheetHTML(k,ftp);
  if(!rest&&p.kind!=="group")h+=seg("mode",[["ht","Home trainer"],["ext","Extérieur"]],m);
  if(t)h+=`<dl class="targets">${t.map((x,i)=>`<div class="${i===1?"main":""}"><dt>${x[0]}${x[1]?`<span>${h1(x[1])}</span>`:""}</dt><dd>${x[2]}</dd></div>`).join("")}</dl>`;
@@ -311,6 +320,9 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;
  const D=b.dataset,k=iso(sel);
  if(D.tab)return showPage(D.tab);
+ if(D.apply){window.decide(D.apply,"ok");return renderAll()}
+ if(D.ignore){window.decide(D.ignore,"no");return renderAll()}
+ if(D.restore){window.restoreReco(D.restore);return renderAll()}
  if(D.date)return select(D.date),scrollTo({top:0,behavior:"smooth"});
  if(D.open)return select(D.open),showPage("today");
  if(D.period){period=D.period;return renderBilan()}
@@ -319,14 +331,14 @@ document.addEventListener("click",e=>{
  if(D.ch){pickCh=D.ch;return renderCard()}
  if(D.form){FORM[k]=D.form;LS.set("plan4wkg-form",FORM);return renderAll()}
  if(D.rpe){const n=+D.rpe;if(RPE[k]===n)delete RPE[k];else{RPE[k]=n;if(!FORM[k]){FORM[k]=suggestedForm(sel);LS.set("plan4wkg-form",FORM)}}LS.set("plan4wkg-rpe",RPE);return renderAll()}
- if(D.pick){const w=byId(D.pick);S.over[k]={spec:w.spec,reason:"Bibliothèque : "+w.title};delete S.grp[k];saveOver();saveGrp();sheet=false;return renderAll()}
+ if(D.pick){const w=byId(D.pick);window.undoReco(k);S.over[k]={spec:w.spec,reason:"Bibliothèque : "+w.title};delete S.grp[k];saveOver();saveGrp();sheet=false;return renderAll()}
  if(D.grp!==undefined){if(D.grp)S.grp[k]=D.grp;else delete S.grp[k];saveGrp();return renderAll()}
  switch(D.act){
   case"cr":crOpen=!crOpen;return renderCR();
   case"crcopy":return copyCR();
   case"sheet":sheet=!sheet;return renderCard();
   case"details":details=!details;return renderCard();
-  case"reset":delete S.over[k];delete S.grp[k];saveOver();saveGrp();sheet=false;return renderAll();
+  case"reset":window.undoReco(k);delete S.over[k];delete S.grp[k];saveOver();saveGrp();sheet=false;return renderAll();
   case"done":if(DONE[k]){delete DONE[k];delete MANUAL[k]}else{DONE[k]=MANUAL[k]=true;if(!FORM[k]){FORM[k]=suggestedForm(sel);LS.set("plan4wkg-form",FORM)}}LS.set("plan4wkg-done",DONE);LS.set("plan4wkg-manual",MANUAL);return renderAll();
   case"sync":return void stravaSync();
   case"prev":view=mk(view.getFullYear(),view.getMonth()-1,1);return renderCal();
