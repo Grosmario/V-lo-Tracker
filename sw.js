@@ -1,6 +1,6 @@
 // Service worker du Plan 4 W/kg.
 // Pour forcer la mise à jour après un changement de fichiers, incrémente la version ci-dessous.
-const CACHE = "plan4wkg-v13";
+const CACHE = "plan4wkg-v14";
 const CORE = ["./", "index.html", "plan.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {

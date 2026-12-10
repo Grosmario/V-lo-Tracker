@@ -300,7 +300,20 @@ const CPK="plan4wkg-cp";
   if(p===4)return tue?ss(3,15,w(210),end,75,"Seuil 3 × 15 min"):vo(4,2,245,"3 min",end,55);
   return tue?ss(2,20,w(210),end,70,"Seuil long 2 × 20 min"):vo(4,2,245,"3 min",end,55);
  }
+ // Semaine type à partir du 7 déc (hors semaines allégées) : mar seuil, mer repos, jeu souple, ven VO2 30/15, sam 1 h 30, dim 2 h 30.
+ const TYPE="2026-12-07";
+ WARM.v3015={min:10,cool:[10,"10 min à {~50%}"],steps:[["0:00","5 min à {~50%}"],["5:00","5 min progressif {~55%} → {~75%}"]]};
+ function typeDay(dow){
+  if(dow===2)return ss(3,10,w(200),"7 min à "+w(115),60);
+  if(dow===4)return mk2("endu","Endurance souple 45 min à "+w(125),["45 min à "+w(125)+", jambes souples"],45);
+  if(dow===5){const s=mk2("vo2","VO2max 30/15 : 3 × 8 à 275 W",["3 × (8 × 30 s à 275 W / 15 s à 110 W) — 3 min à 110 W entre séries"],44,
+    "Réussi : les 24 efforts à 270 W minimum, RPE ≤ 9. Raté : un effort sous 260 W : arrête la série, récupère 3 min, reprends à 260 W.");
+   s.warm="v3015";return s}
+  if(dow===6)return mk2("endu","Endurance 1 h 30 à "+w(140)+"–"+w(150),["1 h 30 à "+w(140)+"–"+w(150)+", régulier"],90);
+  if(dow===0)return mk2("endu","Endurance longue 2 h 30 à "+w(125)+"–"+w(140),["2 h 30 à "+w(125)+"–"+w(140)+", cadence variée"],150);
+  return null}
  function day(d){const k=iso(d),mon=iso(monday(d)),dow=d.getDay(),light=LIGHT.includes(mon);
+  if(mon>=TYPE&&!light){const t=typeDay(dow);if(t){if(dow===2&&mon===TYPE)return FIRST[TYPE]()[0];return t}}
   if(dow===3)return{kind:"rest",title:"Repos complet",dur:0,main:[],warm:"none",note:"",so:"",hard:false,mode:"ext",nv:true};
   if(dow===2||dow===4){const tue=dow===2;
    if(FIRST[mon])return FIRST[mon]()[tue?0:1];
