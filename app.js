@@ -330,7 +330,7 @@ document.addEventListener("click",e=>{
  if(D.dur){pickDur=+D.dur;return renderCard()}
  if(D.ch){pickCh=D.ch;return renderCard()}
  if(D.form){FORM[k]=D.form;LS.set("plan4wkg-form",FORM);return renderAll()}
- if(D.rpe){const n=+D.rpe;if(RPE[k]===n)delete RPE[k];else{RPE[k]=n;if(!FORM[k]){FORM[k]=suggestedForm(sel);LS.set("plan4wkg-form",FORM)}}LS.set("plan4wkg-rpe",RPE);return renderAll()}
+ if(D.rpe){const n=+D.rpe;if(RPE[k]===n)delete RPE[k];else{RPE[k]=n}LS.set("plan4wkg-rpe",RPE);return renderAll()}
  if(D.pick){const w=byId(D.pick);window.undoReco(k);S.over[k]={spec:w.spec,reason:"Bibliothèque : "+w.title};delete S.grp[k];saveOver();saveGrp();sheet=false;return renderAll()}
  if(D.grp!==undefined){if(D.grp)S.grp[k]=D.grp;else delete S.grp[k];saveGrp();return renderAll()}
  switch(D.act){
@@ -339,7 +339,7 @@ document.addEventListener("click",e=>{
   case"sheet":sheet=!sheet;return renderCard();
   case"details":details=!details;return renderCard();
   case"reset":window.undoReco(k);delete S.over[k];delete S.grp[k];saveOver();saveGrp();sheet=false;return renderAll();
-  case"done":if(DONE[k]){delete DONE[k];delete MANUAL[k]}else{DONE[k]=MANUAL[k]=true;if(!FORM[k]){FORM[k]=suggestedForm(sel);LS.set("plan4wkg-form",FORM)}}LS.set("plan4wkg-done",DONE);LS.set("plan4wkg-manual",MANUAL);return renderAll();
+  case"done":if(DONE[k]){delete DONE[k];delete MANUAL[k]}else{DONE[k]=MANUAL[k]=true}LS.set("plan4wkg-done",DONE);LS.set("plan4wkg-manual",MANUAL);return renderAll();
   case"sync":return void stravaSync();
   case"prev":view=mk(view.getFullYear(),view.getMonth()-1,1);return renderCal();
   case"next":view=mk(view.getFullYear(),view.getMonth()+1,1);return renderCal();

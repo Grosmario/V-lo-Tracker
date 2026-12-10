@@ -367,7 +367,7 @@ const CPK="plan4wkg-cp";
   const missed={},recos=[],results=[],weeks={}; // results : séances clés passées, true = faite
   const taken=k=>!!accepted("move",k);
   const hardAt=k=>k>=iso(START)&&(isKey(get(k))&&!missed[k]||taken(k)||S.grp[k]==="hard");
-  const free=k=>day(k).getDay()!==3&&!isKey(get(k))&&get(k).kind!=="rest"&&!taken(k)&&!S.grp[k]&&!S.over[k]&&!DONE[k];
+  const free=k=>day(k).getDay()!==3&&day(k).getDay()!==0&&!isKey(get(k))&&get(k).kind!=="rest"&&!taken(k)&&!S.grp[k]&&!S.over[k]&&!DONE[k];
   const last=add(today,14);
   for(let k=FROM;k<=last&&k<=iso(END);k=add(k,1)){
    const mv=accepted("move",k);
