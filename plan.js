@@ -360,6 +360,30 @@ const CPK="plan4wkg-cp";
   LS.set("plan4wkg-over",S.over);LS.set("plan4wkg-plan2-clean",1)}
 
 })();
+// ---------- ajustements du coach (bilan du 27 déc 2026) ----------
+// Appliqués une seule fois par version ; « Revenir au plan » sur la carte les retire.
+(function(){
+ const V=1;
+ const vo2=(title,note)=>({kind:"vo2",title,warm:"vo2",dur:50,hard:true,note,
+  main:["3 × (10 × 30 s à 265 W / 15 s à 120 W) — 3 min à 120 W entre séries"]});
+ const off={kind:"rest",title:"Coupure",warm:"none",dur:0,hard:false,main:[],note:"Pas de vélo : cette coupure sert de semaine allégée."};
+ const VO2NOTE="Vise 265 W réels (samedi 26 : 264 W mesurés pour 277 W annoncés). Réussite : chaque série ≥ 255 W et RPE ≤ 8,5. Échec : une série < 244 W ou RPE ≥ 9,5. Repli : couper les 2–3 derniers efforts.";
+ const SS={"2026-12-28":{kind:"ss",title:"Sortie longue + seuil 3 × 12",warm:"none",dur:100,hard:true,
+   main:["18 min progressif : 5 min à 115 W, 4 min à 135 W, 3 min à 160 W, 2 min à 180 W, 3 × (30 s à 230 W / 30 s à 120 W), 1 min à 120 W",
+    "3 × 12 min à 200 W — récup 3 min à 110–125 W","40 min à 125–140 W, facile"],
+   note:"1 h 30 à 1 h 45 au total. Réussite : blocs à 194–206 W, RPE ≤ 7,5. Échec : un bloc < 190 W ou RPE ≥ 8,5. Repli : 3e bloc à 8 min."},
+  "2026-12-29":{kind:"rest",title:"Repos complet",warm:"none",dur:0,hard:false,main:[],note:"Récupération avant la VO2 de mercredi."},
+  "2026-12-30":vo2("VO2 30/15 · 3 × 10",VO2NOTE),
+  "2026-12-31":off,"2027-01-01":off,"2027-01-02":off,"2027-01-03":off,"2027-01-04":off,
+  "2027-01-05":{kind:"easy",title:"Reprise facile 1 h",warm:"none",dur:60,hard:false,main:["60 min à 125–140 W, souple"],note:"Retour de coupure : pas de seuil aujourd'hui."},
+  "2027-01-07":vo2("VO2 30/15 · 3 × 10",VO2NOTE),
+  "2027-01-08":{kind:"easy",title:"Facile 45 min",warm:"none",dur:45,hard:false,main:["45 min à 125–140 W, souple, ou repos"],note:"VO2 faite la veille : pas de deuxième séance VO2 aujourd'hui."},
+  "2027-01-12":{kind:"ss",title:"Seuil 3 × 14 min",warm:"th",dur:65,hard:true,main:["3 × 14 min à 200 W — récup 3 min à 110–125 W"],
+   note:"Seul changement : +2 min par bloc. Réussite : blocs à 194–206 W, RPE ≤ 7,5. Repli : 3e bloc à 10 min."}};
+ if((+LS.get("plan4wkg-coach",0)||0)<V){
+  Object.keys(SS).forEach(k=>{S.over[k]={spec:SS[k],reason:"Ajusté après le bilan du 27 déc"}});
+  LS.set("plan4wkg-over",S.over);LS.set("plan4wkg-coach",V)}
+})();
 // ---------- recommandations : le plan n'est jamais modifié sans accord ----------
 (function(){
  const FROM="2026-11-28"; // les jours d'avant ne sont jamais comptés comme ratés
