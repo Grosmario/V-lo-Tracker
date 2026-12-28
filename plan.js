@@ -642,6 +642,6 @@ const CPK="plan4wkg-cp";
   if(k!=="2026-12-29"||(o&&o.reason!=="Ajusté après le bilan du 27 déc"))return p;
   return{kind:"hill",title:"Anaerobic Intensive 2 × 4 × 30 s",dur:61,warm:"none",hard:false,mode:"ht",nv:true,so:p.so||"",
    note:"Séance exceptionnelle. Réussi : moyenne des 30 s ≥ 254 W, seconde série ≥ 95 % de la première, RPE ≤ 7. Raté : un effort sous 244 W. Repli : saute la seconde série et roule à 121 W.",
-   main:["26 min : 5 min à 110 W, 5 min progressif de 121 à 165 W, 3 min à 121 W, 2 × (10 s à 331 W / 2 min à 111 W), 4 min à 179 W, 5 min à 111 W","4 × (30 s à 265 W / 2 min à 111 W), puis 10 min à 121 W, puis 4 × (30 s à 265 W / 2 min à 110 W)","5 min à 122 W"].map(t=>[61,t])};
+   main:["26 min en paliers : 5 min à 110 W, 5 min progressif de 121 à 165 W, 3 min à 121 W, 2 × (10 s à 331 W / 2 min à 111 W), 4 min à 179 W, 5 min à 111 W","4 × (30 s à 265 W / 2 min à 111 W), puis 10 min à 121 W, puis 4 × (30 s à 265 W / 2 min à 110 W)","5 min à 122 W"].map(t=>[61,t])};
  };
 })();
