@@ -623,3 +623,25 @@ const CPK="plan4wkg-cp";
   }
   const LIB = RAW.map(mkW);
   const byId = (id) => LIB.find((x) => x.id === id);
+// ---------- Mitochondria : remplace la VO2 30/15 à partir du 29 déc 2026 ----------
+// Paliers : une seule variable à la fois (répétitions OU watts). Le palier suit les verdicts saisis sur la carte.
+const MITO_STEPS=[[20,249],[21,249],[21,254],[22,254],[22,259]];
+let MITO=LS.get("plan4wkg-mito",{}); // {date:"ok"|"gel"|"ko"}
+function mitoLevel(k){return Object.keys(MITO).filter(x=>x<k).sort().reduce((n,x)=>MITO[x]==="ok"?Math.min(MITO_STEPS.length-1,n+1):MITO[x]==="ko"?Math.max(0,n-1):n,0)}
+(function(){
+ const FROM="2026-12-29",DATES=["2026-12-30","2027-01-07"],LIGHTW=["2027-01-25","2027-02-22","2027-03-22","2027-04-12","2027-05-10","2027-06-14"];
+ const _p0=plan0;
+ plan0=function(d){
+  const k=iso(d),o=S.over[k],p=_p0(d);
+  if(k<FROM)return p;
+  const planned=DATES.includes(k)&&(!o||o.reason==="Ajusté après le bilan du 27 déc");
+  if(!planned&&!(!o&&p.warm==="v3015"))return p;
+  const light=LIGHTW.includes(iso(monday(d))),lv=mitoLevel(k),reps=light?14:MITO_STEPS[lv][0],pw=MITO_STEPS[lv][1];
+  const dur=19+3*reps,half=Math.floor(reps/2);
+  const note=(light?"Semaine allégée : 14 répétitions, pas de verdict. ":"Palier "+(lv+1)+"/"+MITO_STEPS.length+". ")+
+   "Réussi : moyenne des répétitions 1–"+half+" ≥ "+Math.round(pw*.96)+" W, seconde moitié ≥ 95 % de la première, RPE ≤ 8,5. Raté : une moitié sous "+Math.round(pw*.92)+" W, chute > 10 % ou RPE ≥ 9,5. Entre les deux : gel. Repli : couper les 3–4 dernières répétitions, sans toucher aux watts ni aux récups.";
+  return{kind:"vo2",title:"Mitochondria · "+reps+" × 1 min à "+pw+" W",dur,warm:"none",hard:true,mode:"ht",nv:true,so:p.so||"",note,mito:!light,
+   main:["16 min en paliers : 3 min à 110 W, 1 min à 132 W, 1 min à 143 W, 1 min à 178 W, 1 min à 240 W, 2 min à 110 W, 4 min à 199 W, 3 min à 110 W",
+    reps+" × 1 min à "+pw+" W — récup 2 min à 110 W","3 min à 100 W"].map(t=>[dur,t])};
+ };
+})();

@@ -128,6 +128,7 @@ function renderCard(){
  h+=`<span class="lab">Forme du jour</span>${seg("form",Object.entries(FL),form)}
  <span class="lab">RPE${RV[p.kind]&&!rest?`<em>visé ${RV[p.kind]}</em>`:""}</span>
  <div class="rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rpe="${n}" class="${rv===n?"on":""}" aria-label="RPE ${n}" aria-pressed="${rv===n}">${n}</button>`).join("")}</div>
+ ${p.mito?`<span class="lab">Verdict Mitochondria<em>règle le palier suivant</em></span>${seg("mito",[["ok","Réussie"],["gel","Gel"],["ko","Ratée"]],MITO[k]||"")}`:""}
  <div class="actions"><button class="primary${done?" is-done":""}" data-act="done" aria-pressed="${done}">${done?"✓ Séance faite":"Séance faite"}</button><button class="second" data-act="sync"${busy?" disabled":""}>Sync Strava</button></div>
  <p class="status" aria-live="polite">${esc(syncMsg||(SCFG.lastSync?"Dernière synchro : "+new Date(SCFG.lastSync*1000).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Jamais synchronisé"))}</p>
  <button class="link" data-act="details" aria-expanded="${details}">${details?"−":"+"} Détails & Nutrition</button>`;
@@ -329,6 +330,7 @@ document.addEventListener("click",e=>{
  if(D.mode){mode=D.mode;return renderCard()}
  if(D.dur){pickDur=+D.dur;return renderCard()}
  if(D.ch){pickCh=D.ch;return renderCard()}
+ if(D.mito){if(MITO[k]===D.mito)delete MITO[k];else MITO[k]=D.mito==="ok"&&+RPE[k]>8.5?"gel":D.mito;LS.set("plan4wkg-mito",MITO);return renderAll()}
  if(D.form){FORM[k]=D.form;LS.set("plan4wkg-form",FORM);return renderAll()}
  if(D.rpe){const n=+D.rpe;if(RPE[k]===n)delete RPE[k];else{RPE[k]=n}LS.set("plan4wkg-rpe",RPE);return renderAll()}
  if(D.pick){const w=byId(D.pick);window.undoReco(k);S.over[k]={spec:w.spec,reason:"Bibliothèque : "+w.title};delete S.grp[k];saveOver();saveGrp();sheet=false;return renderAll()}
